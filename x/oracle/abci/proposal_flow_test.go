@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"cosmossdk.io/core/header"
+	"cosmossdk.io/log"
 	storetypes "cosmossdk.io/store/types"
 	abcitypes "github.com/cometbft/cometbft/abci/types"
 	cmtsecp256k1 "github.com/cometbft/cometbft/crypto/secp256k1"
 	protoio "github.com/cometbft/cometbft/libs/protoio"
 	cmtprotocrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	db "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
@@ -145,6 +147,63 @@ func TestPrepareProposalDoesNotIncludeNormalTxWhenPayloadUsesMaxTxBytes(t *testi
 	require.Equal(t, int64(0), innerMaxTxBytes)
 	require.Equal(t, [][]byte{payloadTx}, resp.Txs)
 	require.LessOrEqual(t, proposalTxBytes(resp.Txs), maxTxBytes)
+}
+
+func TestPrepareProposalRejectsOraclePayloadOverBudget(t *testing.T) {
+	validator := newOracleTestValidator()
+	extCommit := signedOracleExtCommit(t, 3, validator, "1.0")
+	ctx := withOracleProposalContext(sdk.Context{}, 3, time.Unix(30, 0), extCommit)
+	aggregator := NewAggregator(fakeKeeper{
+		params: &oracletypes.Params{MinValidators: 1, MinSources: 3, HistoryLimit: 100},
+		tasks:  oracleTestTasks(),
+	}, oracleValidatorStoreFor(validator))
+	payload, err := aggregator.BuildPayload(ctx, 3, extCommit)
+	require.NoError(t, err)
+	payloadTx, err := EncodeProposalTx(payload)
+	require.NoError(t, err)
+	required := proposalTxBytes([][]byte{payloadTx})
+
+	req := &abcitypes.RequestPrepareProposal{
+		Height:          3,
+		MaxTxBytes:      required - 1,
+		LocalLastCommit: extCommit,
+		Txs:             [][]byte{[]byte("normal")},
+	}
+	require.LessOrEqual(t, int64(len(payloadTx)), req.MaxTxBytes, "the TX fits only without framing")
+
+	handler := NewProposalHandler(
+		aggregator,
+		func(_ sdk.Context, _ *abcitypes.RequestPrepareProposal) (*abcitypes.ResponsePrepareProposal, error) {
+			t.Error("normal transaction selection ran for an over-budget Oracle payload")
+			return &abcitypes.ResponsePrepareProposal{}, nil
+		},
+		func(_ sdk.Context, _ *abcitypes.RequestProcessProposal) (*abcitypes.ResponseProcessProposal, error) {
+			t.Error("normal transaction verification ran without the required Oracle payload")
+			return &abcitypes.ResponseProcessProposal{Status: abcitypes.ResponseProcessProposal_ACCEPT}, nil
+		},
+	)
+	resp, err := handler.PrepareProposal(ctx, req)
+	require.Nil(t, resp)
+	require.ErrorContains(t, err, fmt.Sprintf("requires %d bytes, available %d", required, req.MaxTxBytes))
+
+	app := baseapp.NewBaseApp("oracle-budget-test", log.NewNopLogger(), db.NewMemDB(), nil)
+	app.SetPrepareProposal(func(_ sdk.Context, req *abcitypes.RequestPrepareProposal) (*abcitypes.ResponsePrepareProposal, error) {
+		return handler.PrepareProposal(ctx, req)
+	})
+	app.SetProcessProposal(func(_ sdk.Context, req *abcitypes.RequestProcessProposal) (*abcitypes.ResponseProcessProposal, error) {
+		return handler.ProcessProposal(ctx, req)
+	})
+	require.NoError(t, app.LoadLatestVersion())
+
+	fallback, err := app.PrepareProposal(req)
+	require.NoError(t, err)
+	require.Equal(t, req.Txs, fallback.GetTxs())
+	processed, err := app.ProcessProposal(&abcitypes.RequestProcessProposal{
+		Height: req.Height,
+		Txs:    fallback.GetTxs(),
+	})
+	require.NoError(t, err)
+	require.Equal(t, abcitypes.ResponseProcessProposal_REJECT, processed.GetStatus())
 }
 
 func TestPrepareProposalTrimsNormalTxsToRemainingMaxTxBytes(t *testing.T) {

@@ -44,7 +44,14 @@ func (h ProposalHandler) PrepareProposal(ctx sdk.Context, req *abcitypes.Request
 		if err != nil {
 			return nil, err
 		}
-		innerReq.MaxTxBytes = remainingMaxTxBytes(innerReq.MaxTxBytes, [][]byte{payloadTx})
+		required := proposalTxBytes([][]byte{payloadTx})
+		if required > req.MaxTxBytes {
+			return nil, fmt.Errorf(
+				"oracle payload exceeds proposal budget at height %d: requires %d bytes, available %d",
+				req.Height, required, req.MaxTxBytes,
+			)
+		}
+		innerReq.MaxTxBytes -= required
 	}
 
 	resp, err := h.prepare(ctx, &innerReq)
@@ -123,19 +130,6 @@ func firstPayload(txs [][]byte) (payload *oraclev1.OracleProposalPayload, hasPay
 	}
 
 	return DecodeProposalTx(txs[0])
-}
-
-func remainingMaxTxBytes(maxTxBytes int64, reservedTxs [][]byte) int64 {
-	if maxTxBytes <= 0 {
-		return 0
-	}
-
-	reservedBytes := proposalTxBytes(reservedTxs)
-	if reservedBytes >= maxTxBytes {
-		return 0
-	}
-
-	return maxTxBytes - reservedBytes
 }
 
 func trimTxsToMaxBytes(txs [][]byte, maxTxBytes int64) [][]byte {
