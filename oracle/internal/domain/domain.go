@@ -14,7 +14,7 @@ import (
 
 const (
 	MaxFeeds             = 256
-	MinSourcesPerFeed    = 3
+	MinSourcesPerFeed    = 1
 	MaxSourcesPerFeed    = 64
 	MaxSymbolBytes       = 128
 	MaxValueBytes        = 256

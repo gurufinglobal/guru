@@ -113,7 +113,7 @@ func TestReconcileClassifiesLiveContributionReadiness(t *testing.T) {
 			name:       "ready at fixed local source boundary",
 			minSources: 1,
 			tasks:      []*oraclev1.OracleTask{numericTask("BTC/USD")},
-			status:     reconcileStatus(revision, digest, freshFeed("BTC/USD", 3, 3, domain.CycleFull)),
+			status:     reconcileStatus(revision, digest, freshFeed("BTC/USD", 1, 1, domain.CycleFull)),
 		},
 		{
 			name:       "missing active and inactive local symbols",
@@ -126,13 +126,10 @@ func TestReconcileClassifiesLiveContributionReadiness(t *testing.T) {
 			},
 		},
 		{
-			name:       "configured sources below fixed local minimum",
+			name:       "ready with two sources above chain minimum",
 			minSources: 1,
 			tasks:      []*oraclev1.OracleTask{numericTask("BTC/USD")},
 			status:     reconcileStatus(revision, digest, freshFeed("BTC/USD", 2, 2, domain.CycleFull)),
-			want: []expectedFinding{
-				{code: "configured_sources_below_minimum", blocking: true, symbol: "BTC/USD"},
-			},
 		},
 		{
 			name:       "configured sources below chain minimum",

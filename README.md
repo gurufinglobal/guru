@@ -224,7 +224,7 @@ part of the default CI or Docker workflows: provider availability, outbound
 network policy, or rate limiting can make it fail independently of the code.
 On failure, inspect the printed base directory, especially its `logs/` files.
 The harness does not delete that directory automatically, and it does not
-validate the TRX/USD dynamic minimum gas price path used by Constitution.
+validate the GXN/USD dynamic minimum gas price path used by Constitution.
 
 ## Docker
 

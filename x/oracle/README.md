@@ -10,8 +10,8 @@ payload.
 ## How It Works
 
 1. The constitution moderator configures oracle parameters and tasks.
-2. Each validator operator configures at least three local sources per sidecar
-   feed. `oracled` polls them independently of node availability and persists a
+2. Each validator operator configures 1–64 local sources per sidecar feed.
+   `oracled` polls them independently of node availability and persists a
    strict-majority median.
 3. A participating validator looks up numeric tasks due for the current
    vote-extension height and asks its sidecar for those symbols only. It applies

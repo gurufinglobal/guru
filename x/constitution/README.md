@@ -6,7 +6,7 @@ oracle-driven chain-wide minimum gas price updates.
 
 ## Oracle-Driven Minimum Gas Price
 
-The current target oracle symbol is hard-coded as `TRX/USD`. When `x/oracle`
+The current target oracle symbol is hard-coded as `GXN/USD`. When `x/oracle`
 accepts a positive numeric value for that symbol, it calls the constitution
 hook with the accepted value and the source task's `submission_interval`.
 

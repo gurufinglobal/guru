@@ -165,6 +165,10 @@ Coinbase, Kraken, Bitstamp, and Gemini sources. Four configured sources require
 a local strict majority of three, allowing one source failure while matching
 the default on-chain `min_sources` of three.
 
+A feed can register 1–64 distinct sources. The collector requires a strict
+majority of the configured sources, so a two-source feed requires both.
+Set the on-chain `min_sources` to one when starting with a single source.
+
 The repository-level `make oracle-4v-testnet` harness uses this initialized
 publication unchanged for four local validators. It starts all four sidecars
 before the nodes, waits until every sidecar reports JSON `status` health
