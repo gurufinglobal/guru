@@ -24,7 +24,7 @@ func TestAfterOracleValueAppliedSchedulesCappedPendingMinGasPrice(t *testing.T) 
 	f := setupKeeperFixture(t)
 	ctx := f.ctx.WithBlockHeight(20).WithEventManager(sdk.NewEventManager())
 
-	err := f.keeper.AfterOracleValueApplied(ctx, testOracleValue(appparams.MinGasPriceOracleSymbol, "0.10345", 20), 50)
+	err := f.keeper.AfterOracleValueApplied(ctx, testOracleValue("GXN/USD", "0.10345", 20), 50)
 	require.NoError(t, err)
 
 	schedule, err := f.keeper.GetMinGasPriceSchedule(ctx)
@@ -316,7 +316,9 @@ func TestAfterOracleValueAppliedIgnoresNonMinGasPriceSymbol(t *testing.T) {
 	f := setupKeeperFixture(t)
 	ctx := f.ctx.WithBlockHeight(20).WithEventManager(sdk.NewEventManager())
 
-	require.NoError(t, f.keeper.AfterOracleValueApplied(ctx, testOracleValue("BTC/USD", "0.10345", 20), 5))
+	for _, symbol := range []string{"BTC/USD", "TRX/USD"} {
+		require.NoError(t, f.keeper.AfterOracleValueApplied(ctx, testOracleValue(symbol, "0.10345", 20), 5))
+	}
 
 	_, err := f.keeper.GetMinGasPriceSchedule(ctx)
 	require.ErrorIs(t, err, collections.ErrNotFound)

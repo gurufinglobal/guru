@@ -44,7 +44,9 @@ func TestValidatePairFeedSourceBoundaries(t *testing.T) {
 			count   int
 			wantErr bool
 		}{
-			{count: 2, wantErr: true},
+			{count: 0, wantErr: true},
+			{count: 1},
+			{count: 2},
 			{count: 3},
 			{count: 64},
 			{count: 65, wantErr: true},
@@ -56,7 +58,7 @@ func TestValidatePairFeedSourceBoundaries(t *testing.T) {
 				if (err != nil) != test.wantErr {
 					t.Fatalf("validatePair source count %d error = %v, wantErr %t", test.count, err, test.wantErr)
 				}
-				if test.wantErr && !strings.Contains(err.Error(), `feed "BTC/USD" must have 3-64 sources`) {
+				if test.wantErr && !strings.Contains(err.Error(), `feed "BTC/USD" must have 1-64 sources`) {
 					t.Fatalf("validatePair source count %d error = %v", test.count, err)
 				}
 			})

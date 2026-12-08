@@ -34,7 +34,7 @@ const (
 	DisplayDenom  = "gxn"
 	DenomExponent = 18
 
-	MinGasPriceOracleSymbol = "TRX/USD"
+	MinGasPriceOracleSymbol = "GXN/USD"
 
 	BIP44Purpose  uint32 = 44
 	BIP44CoinType uint32 = 60

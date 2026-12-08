@@ -18,7 +18,9 @@ func TestAggregateSourceContractBoundaries(t *testing.T) {
 			successful uint32
 			wantErr    bool
 		}{
-			{configured: 2, successful: 2, wantErr: true},
+			{configured: 0, successful: 0, wantErr: true},
+			{configured: 1, successful: 1},
+			{configured: 2, successful: 2},
 			{configured: 3, successful: 2},
 			{configured: 64, successful: 33},
 			{configured: 65, successful: 33, wantErr: true},
