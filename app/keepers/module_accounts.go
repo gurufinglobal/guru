@@ -52,7 +52,7 @@ func blockedBankAddresses(modulePermissions map[string][]string, addressCodec ad
 	}
 
 	reservedPrecompiles := append([]string(nil), evmtypes.AvailableStaticPrecompiles...)
-	for _, precompile := range ethvm.PrecompiledAddressesPrague {
+	for _, precompile := range ethvm.PrecompiledAddressesOsaka {
 		reservedPrecompiles = append(reservedPrecompiles, precompile.Hex())
 	}
 	for _, precompile := range reservedPrecompiles {

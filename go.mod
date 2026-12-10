@@ -20,7 +20,7 @@ require (
 	github.com/cosmos/cosmos-db v1.1.3
 	github.com/cosmos/cosmos-proto v1.0.0-beta.5
 	github.com/cosmos/cosmos-sdk v0.53.9
-	github.com/cosmos/evm v0.6.5
+	github.com/cosmos/evm v0.6.6
 	github.com/cosmos/go-bip39 v1.0.0
 	github.com/cosmos/gogoproto v1.7.2
 	github.com/cosmos/ibc-go/v10 v10.3.1-0.20250909102629-ed3b125c7b6f
@@ -284,7 +284,7 @@ replace (
 	// These upstream compatibility and security pins are required by the current
 	// Cosmos SDK/database dependency graph.
 	github.com/99designs/keyring => github.com/cosmos/keyring v1.2.0
-	github.com/cosmos/evm => github.com/gurufinglobal/evm v0.6.5-guru.1
+	github.com/cosmos/evm => github.com/gurufinglobal/evm v0.6.6-guru.1
 	github.com/ethereum/go-ethereum => github.com/cosmos/go-ethereum v1.16.2-cosmos-1
 	github.com/gin-gonic/gin => github.com/gin-gonic/gin v1.9.1
 	github.com/syndtr/goleveldb => github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7
