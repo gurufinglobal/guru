@@ -584,8 +584,10 @@ func TestApplicationStateMachine(t *testing.T) {
 	require.Empty(t, application.ERC20Keeper.GetDynamicPrecompiles(queryContext))
 	vmParams := application.EVMKeeper.GetParams(queryContext)
 	require.Empty(t, vmParams.ActiveStaticPrecompiles)
+	p256Address := common.HexToAddress("0x0100")
+	require.True(t, application.BankKeeper.BlockedAddr(sdk.AccAddress(p256Address.Bytes())))
+	require.Contains(t, ethvm.PrecompiledContractsOsaka, p256Address)
 	defaultExtensionAddresses := []common.Address{
-		common.HexToAddress(evmtypes.P256PrecompileAddress),
 		common.HexToAddress(evmtypes.Bech32PrecompileAddress),
 		common.HexToAddress(evmtypes.StakingPrecompileAddress),
 		common.HexToAddress(evmtypes.DistributionPrecompileAddress),
@@ -594,10 +596,10 @@ func TestApplicationStateMachine(t *testing.T) {
 		common.HexToAddress(evmtypes.GovPrecompileAddress),
 		common.HexToAddress(evmtypes.SlashingPrecompileAddress),
 	}
-	for address := range ethvm.PrecompiledContractsPrague {
+	for address := range ethvm.PrecompiledContractsOsaka {
 		precompile, found, precompileErr := application.EVMKeeper.GetStaticPrecompileInstance(&vmParams, address)
 		require.NoError(t, precompileErr)
-		require.True(t, found, "Prague precompile %s is not installed", address)
+		require.True(t, found, "Osaka precompile %s is not installed", address)
 		require.NotNil(t, precompile)
 	}
 	governanceParams := vmParams
