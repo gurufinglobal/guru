@@ -36,5 +36,6 @@ jobs:
           VALIDATE_GO_MODULES: false
           PYTHON_PYLINT_CONFIG_FILE: .pylintrc
           DEFAULT_BRANCH: "main"
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Report through the job result without writing per-language statuses.
+          MULTI_STATUS: false
           FILTER_REGEX_EXCLUDE: .*.jsonnet
