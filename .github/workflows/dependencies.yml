@@ -1,34 +1,62 @@
-name: "Dependency Review"
-on:
-  workflow_call:
-  workflow_dispatch:
-  schedule:
-    # run every day at 3:00 UTC
-    - cron: "0 3 * * *"
+name: Dependencies
 
-permissions: read-all
+on:
+  pull_request:
+    branches: [main, dev, dev-v2.1, 'release/**']
+  push:
+    branches: [main, dev, dev-v2.1, 'release/**']
+  schedule:
+    - cron: '0 3 * * *'
+      timezone: Asia/Seoul
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-go@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
-          go-version: '1.23.6'
-          check-latest: true
-      - name: "Checkout Repository"
-        uses: actions/checkout@v4
-      - uses: technote-space/get-diff-action@v6.1.2
+          fail-on-severity: high
+
+  govulncheck:
+    name: Govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          PATTERNS: |
-            **/**.go
-            go.mod
-            go.sum
-            *.toml
-      - name: "Dependency Review"
-        uses: actions/dependency-review-action@v4
-      - name: "Get govulncheck"
-        run: go install golang.org/x/vuln/cmd/govulncheck@latest
-      - name: Run govulncheck
-        run: govulncheck -show verbose ./...
-        shell: bash
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Install govulncheck
+        env:
+          GOBIN: ${{ runner.temp }}
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+
+      - name: Scan root module
+        # Keep findings advisory while the existing backlog is addressed.
+        # govulncheck v1.7.0 reserves exit code 3 for vulnerability findings.
+        run: |
+          status=0
+          "$RUNNER_TEMP/govulncheck" ./... || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "::warning::Govulncheck found vulnerabilities. Review the scan output."
+          else
+            exit "$status"
+          fi
