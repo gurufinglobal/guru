@@ -2,9 +2,9 @@ name: Dependencies
 
 on:
   pull_request:
-    branches: [main, dev, dev-v2.1, 'release/**']
+    branches: [main, dev, 'release/**']
   push:
-    branches: [main, dev, dev-v2.1, 'release/**']
+    branches: [main, dev, 'release/**']
   schedule:
     - cron: '0 3 * * *'
       timezone: Asia/Seoul
