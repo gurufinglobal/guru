@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"cosmossdk.io/log"
+	"github.com/cosmos/cosmos-sdk/crypto/keyring"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/gurufinglobal/guru/v2/crypto/hd"
 	"github.com/gurufinglobal/guru/v2/oralce/config"
 	"github.com/gurufinglobal/guru/v2/testutil"
 	"github.com/gurufinglobal/guru/v2/types"
 	oracletypes "github.com/gurufinglobal/guru/v2/x/oracle/types"
-	"github.com/cosmos/cosmos-sdk/crypto/keyring"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
@@ -23,9 +23,8 @@ import (
 type PoolTestSuite struct {
 	suite.Suite
 
-	ctx        context.Context
-	cancelFunc context.CancelFunc
-	pool       *WorkerPool
+	ctx  context.Context
+	pool *WorkerPool
 
 	// Test addresses generated from testutil
 	testAddresses []sdk.AccAddress
@@ -53,19 +52,34 @@ func (p *PoolTestSuite) SetupSuite() {
 	p.Require().NoError(err)
 	p.testAddresses = acc
 
-	// Create context with cancel
-	p.ctx, p.cancelFunc = context.WithCancel(context.Background())
+	p.ctx, p.pool = newTestPool(p.T())
+}
 
-	// Create worker pool
-	p.pool = New(p.ctx, log.NewTestLogger(p.T()))
+func newTestPool(t *testing.T) (context.Context, *WorkerPool) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	// The pool emits a final debug message after closing Results.
+	pool := New(ctx, log.NewTestLoggerInfo(t))
+	t.Cleanup(func() {
+		cancel()
+		// Drain pending sends so workers can finish before the test returns.
+		timeout := time.After(30 * time.Second)
+		for {
+			select {
+			case _, ok := <-pool.Results():
+				if !ok {
+					return
+				}
+			case <-timeout:
+				t.Fatal("timed out waiting for worker pool shutdown")
+			}
+		}
+	})
+	return ctx, pool
 }
 
 func (p *PoolTestSuite) TearDownSuite() {
 	p.T().Log("tearing down pool test suite")
-	if p.cancelFunc != nil {
-		p.cancelFunc()
-	}
-
 	// Clean up temporary directory
 	if p.tempDir != "" {
 		os.RemoveAll(p.tempDir)
@@ -99,11 +113,7 @@ func (p *PoolTestSuite) TestNew() {
 
 	// Valid context and logger -> should create pool
 	{
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-
-		logger := log.NewTestLogger(p.T())
-		pool := New(ctx, logger)
+		_, pool := newTestPool(p.T())
 
 		assert.NotNil(p.T(), pool)
 		assert.NotNil(p.T(), pool.logger)
