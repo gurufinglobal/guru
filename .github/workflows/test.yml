@@ -19,11 +19,10 @@ jobs:
   test-unit-cover:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
-          check-latest: true
-      - uses: actions/checkout@v4
+          go-version-file: go.mod
       - uses: technote-space/get-diff-action@v6.1.2
         with:
           PATTERNS: |
@@ -74,11 +73,10 @@ jobs:
   test-fuzz:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
-          check-latest: true
-      - uses: actions/checkout@v4
+          go-version-file: go.mod
       - uses: technote-space/get-diff-action@v6.1.2
         with:
           PATTERNS: |
